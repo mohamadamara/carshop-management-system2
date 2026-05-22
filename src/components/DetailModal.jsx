@@ -1,8 +1,8 @@
 function formatCurrency(value) {
   const numericValue = Number(value ?? 0)
-  return new Intl.NumberFormat('en-US', {
+  return new Intl.NumberFormat('ar-IL', {
     style: 'currency',
-    currency: 'USD',
+    currency: 'ILS',
   }).format(numericValue)
 }
 
@@ -25,48 +25,48 @@ function DetailModal({ vehicle, isOpen, onClose, onEdit, onDelete }) {
     <div className="modal-backdrop" onClick={handleBackdropClick}>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="detail-title">
         <div className="modal__header">
-          <h2 id="detail-title">Vehicle Details</h2>
-          <button type="button" className="icon-button" onClick={onClose} aria-label="Close details modal">
+          <h2 id="detail-title">تفاصيل المركبة</h2>
+          <button type="button" className="icon-button" onClick={onClose} aria-label="إغلاق نافذة التفاصيل">
             ×
           </button>
         </div>
 
         <dl className="detail-grid">
           <div>
-            <dt>Code</dt>
+            <dt>الكود</dt>
             <dd>{vehicle.code}</dd>
           </div>
           <div>
-            <dt>Model</dt>
+            <dt>الموديل</dt>
             <dd>{vehicle.model}</dd>
           </div>
           <div>
-            <dt>Year</dt>
+            <dt>السنة</dt>
             <dd>{vehicle.year}</dd>
           </div>
           <div>
-            <dt>Price</dt>
+            <dt>السعر</dt>
             <dd>{formatCurrency(vehicle.price)}</dd>
           </div>
           <div className="detail-grid__full">
-            <dt>Description</dt>
+            <dt>الوصف</dt>
             <dd>{vehicle.description || '—'}</dd>
           </div>
           <div className="detail-grid__full">
-            <dt>Created At</dt>
+            <dt>تاريخ الإنشاء</dt>
             <dd>{formatDateTime(vehicle.created_at)}</dd>
           </div>
         </dl>
 
         <div className="modal__actions">
           <button type="button" className="btn btn--primary" onClick={onEdit}>
-            Edit
+            تعديل
           </button>
           <button type="button" className="btn btn--danger" onClick={onDelete}>
-            Delete
+            حذف
           </button>
           <button type="button" className="btn btn--ghost" onClick={onClose}>
-            Close
+            إغلاق
           </button>
         </div>
       </div>

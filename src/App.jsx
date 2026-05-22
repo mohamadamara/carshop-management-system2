@@ -39,9 +39,9 @@ function App() {
   }, [fetchVehicles])
 
   const connectionLabel = useMemo(() => {
-    if (connectionStatus === 'connected') return 'Connected'
-    if (connectionStatus === 'checking') return 'Checking...'
-    return 'Error'
+    if (connectionStatus === 'connected') return 'متصل'
+    if (connectionStatus === 'checking') return 'جاري الفحص...'
+    return 'خطأ'
   }, [connectionStatus])
 
   const openAddModal = () => {
@@ -64,18 +64,18 @@ function App() {
     try {
       if (editingVehicle) {
         await updateVehicle(editingVehicle.id, values)
-        toast.success('Vehicle updated')
+        toast.success('تم تحديث المركبة')
         setDetailVehicle((prev) => (prev?.id === editingVehicle.id ? { ...prev, ...values } : prev))
       } else {
         await createVehicle(values)
-        toast.success('Vehicle added')
+        toast.success('تمت إضافة المركبة')
       }
 
       setIsFormOpen(false)
       setEditingVehicle(null)
       return { ok: true }
     } catch (error) {
-      const message = error?.message || 'Failed to save vehicle.'
+      const message = error?.message || 'فشل في حفظ المركبة.'
       if (error?.code === 'DUPLICATE_CODE') {
         return { fieldErrors: { code: message } }
       }
@@ -93,7 +93,7 @@ function App() {
 
     try {
       await deleteVehicle(deletingVehicle.id)
-      toast.success('Vehicle deleted')
+      toast.success('تم حذف المركبة')
 
       if (selectedVehicle?.id === deletingVehicle.id) {
         setSelectedVehicle(null)
@@ -104,29 +104,29 @@ function App() {
 
       setDeletingVehicle(null)
     } catch (error) {
-      toast.error(error?.message || 'Failed to delete vehicle.')
+      toast.error(error?.message || 'فشل في حذف المركبة.')
     }
   }
 
-  const countLabel = `${filteredVehicles.length} of ${vehicles.length} vehicles`
+  const countLabel = `${filteredVehicles.length} من ${vehicles.length} مركبة`
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" dir="rtl" lang="ar">
       <header className="topbar">
         <div>
-          <h1>CarShop Management System</h1>
-          <p className="hint">Double-click any row to view details</p>
+          <h1>نظام إدارة متجر السيارات</h1>
+          <p className="hint">انقر نقراً مزدوجاً على أي صف لعرض التفاصيل</p>
         </div>
         <div className={`connection connection--${connectionStatus}`}>
           <span className="status-dot" />
-          Supabase: {connectionLabel}
+          حالة Supabase: {connectionLabel}
         </div>
       </header>
 
       <section className="toolbar">
         <input
           type="search"
-          placeholder="Search by code, model, or year..."
+          placeholder="ابحث حسب الكود أو الموديل أو السنة..."
           value={searchTerm}
           onChange={(event) => setSearchTerm(event.target.value)}
           className="search-input"
@@ -134,10 +134,10 @@ function App() {
         <div className="toolbar__actions">
           <span className="record-count">{countLabel}</span>
           <button type="button" className="btn btn--ghost" onClick={fetchVehicles} disabled={isLoading || isMutating}>
-            Refresh
+            تحديث
           </button>
           <button type="button" className="btn btn--primary" onClick={openAddModal}>
-            Add Vehicle
+            إضافة مركبة
           </button>
         </div>
       </section>
@@ -159,10 +159,10 @@ function App() {
 
       <footer className="statusbar">
         <span>
-          Database status: <strong>{connectionLabel}</strong>
+          حالة قاعدة البيانات: <strong>{connectionLabel}</strong>
         </span>
         <span>
-          Records: <strong>{vehicles.length}</strong>
+          عدد السجلات: <strong>{vehicles.length}</strong>
         </span>
       </footer>
 

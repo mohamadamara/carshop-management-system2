@@ -1,41 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Rajdhani:wght@400;500;600;700&display=swap');
-
-:root {
-  --bg-deep: #080c14;
-  --bg-surface: #0d1424;
-  --bg-elevated: #111d35;
-  --bg-hover: #162040;
-
-  --accent-blue: #1e90ff;
-  --accent-blue-2: #0a5fcc;
-  --accent-gold: #c9a84c;
-  --accent-gold-2: #a07830;
-  --accent-green: #00c896;
-  --accent-red: #ff4c4c;
-
-  --text-primary: #e8edf5;
-  --text-secondary: #8a9bbf;
-  --text-muted: #3d5080;
-
-  --border-subtle: rgba(255, 255, 255, 0.06);
-  --border-glow: rgba(30, 144, 255, 0.3);
-  --border-gold: rgba(201, 168, 76, 0.4);
-
-  --shadow-blue: 0 0 24px rgba(30, 144, 255, 0.15);
-  --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.4);
-  --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.7);
-
-  font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  line-height: 1.45;
-  font-weight: 400;
-  color: var(--text-primary);
-  background: var(--bg-deep);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
 *,
 *::before,
 *::after {
@@ -44,17 +6,25 @@
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--text-muted) var(--bg-deep);
+  scrollbar-color: var(--text-3) var(--bg-deep);
 }
 
-body {
+html,
+body,
+#root {
+  min-height: 100vh;
   margin: 0;
-  background:
-    radial-gradient(ellipse 600px 400px at 0% 0%, rgba(30, 144, 255, 0.04) 0%, transparent 70%),
-    var(--bg-deep);
-  color: var(--text-primary);
-  font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: var(--bg-deep);
+  color: var(--text-1);
+  font-family: 'DM Sans', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   font-size: 14px;
+  line-height: 1.45;
+  font-weight: 400;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  direction: rtl;
 }
 
 h1,
@@ -63,28 +33,6 @@ h3,
 h4,
 h5,
 h6 {
-  font-family: 'Rajdhani', 'Inter', sans-serif;
+  font-family: 'Rajdhani', 'DM Sans', sans-serif;
   margin: 0;
-}
-
-#root {
-  min-height: 100vh;
-}
-
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: var(--bg-deep);
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--text-muted);
-  border-radius: 3px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--accent-blue);
 }

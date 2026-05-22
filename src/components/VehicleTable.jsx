@@ -1,8 +1,8 @@
 function formatCurrency(value) {
   const numericValue = Number(value ?? 0)
-  return new Intl.NumberFormat('en-US', {
+  return new Intl.NumberFormat('ar-IL', {
     style: 'currency',
-    currency: 'USD',
+    currency: 'ILS',
   }).format(numericValue)
 }
 
@@ -33,7 +33,7 @@ function VehicleTable({
   if (isLoading) {
     return (
       <section className="table-card">
-        <div className="table-loading">Loading vehicles...</div>
+        <div className="table-loading">جارٍ تحميل المركبات...</div>
       </section>
     )
   }
@@ -41,9 +41,9 @@ function VehicleTable({
   if (loadError) {
     return (
       <section className="table-card table-error">
-        <p>Failed to load vehicles: {loadError}</p>
+        <p>فشل في تحميل المركبات: {loadError}</p>
         <button type="button" className="btn btn--primary" onClick={onRetry}>
-          Retry
+          إعادة المحاولة
         </button>
       </section>
     )
@@ -52,17 +52,17 @@ function VehicleTable({
   if (!totalCount) {
     return (
       <section className="table-card table-empty">
-        <p>No vehicles available. Add your first vehicle to get started.</p>
+        <p>لا توجد مركبات حالياً. أضف أول مركبة للبدء.</p>
       </section>
     )
   }
 
   const columns = [
-    { key: 'code', label: 'Code' },
-    { key: 'model', label: 'Model' },
-    { key: 'year', label: 'Year' },
-    { key: 'price', label: 'Price' },
-    { key: 'description', label: 'Description' },
+    { key: 'code', label: 'الكود' },
+    { key: 'model', label: 'الموديل' },
+    { key: 'year', label: 'السنة' },
+    { key: 'price', label: 'السعر' },
+    { key: 'description', label: 'الوصف' },
   ]
 
   return (
@@ -79,14 +79,14 @@ function VehicleTable({
                   </button>
                 </th>
               ))}
-              <th>Actions</th>
+              <th>الإجراءات</th>
             </tr>
           </thead>
           <tbody>
             {vehicles.length === 0 ? (
               <tr>
                 <td colSpan={6} className="no-results">
-                  No vehicles match the current search.
+                  لا توجد مركبات تطابق البحث الحالي.
                 </td>
               </tr>
             ) : (
@@ -104,10 +104,10 @@ function VehicleTable({
                   <td title={vehicle.description || ''}>{truncateDescription(vehicle.description)}</td>
                   <td className="actions-cell">
                     <button type="button" className="btn btn--small" onClick={() => onEdit(vehicle)}>
-                      Edit
+                      تعديل
                     </button>
                     <button type="button" className="btn btn--small btn--danger" onClick={() => onDelete(vehicle)}>
-                      Delete
+                      حذف
                     </button>
                   </td>
                 </tr>

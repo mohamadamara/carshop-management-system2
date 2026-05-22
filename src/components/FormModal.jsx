@@ -9,28 +9,28 @@ function validateForm(values) {
   const maxYear = getCurrentYearUpperBound()
 
   if (!values.code.trim()) {
-    errors.code = 'Code is required.'
+    errors.code = 'الكود مطلوب.'
   }
 
   if (!values.model.trim()) {
-    errors.model = 'Model is required.'
+    errors.model = 'الموديل مطلوب.'
   }
 
   if (!values.year) {
-    errors.year = 'Year is required.'
+    errors.year = 'السنة مطلوبة.'
   } else {
     const yearNumber = Number(values.year)
     if (!Number.isInteger(yearNumber) || yearNumber < 1886 || yearNumber > maxYear) {
-      errors.year = `Year must be between 1886 and ${maxYear}.`
+      errors.year = `يجب أن تكون السنة بين 1886 و ${maxYear}.`
     }
   }
 
   if (!values.price) {
-    errors.price = 'Price is required.'
+    errors.price = 'السعر مطلوب.'
   } else {
     const priceNumber = Number(values.price)
     if (Number.isNaN(priceNumber) || priceNumber <= 0) {
-      errors.price = 'Price must be greater than 0.'
+      errors.price = 'يجب أن يكون السعر أكبر من 0.'
     }
   }
 
@@ -59,7 +59,7 @@ function FormModal({ isOpen, mode, vehicle, isSaving, onClose, onSubmit }) {
 
   if (!isOpen) return null
 
-  const title = mode === 'edit' ? 'Edit Vehicle' : 'Add Vehicle'
+  const title = mode === 'edit' ? 'تعديل مركبة' : 'إضافة مركبة'
 
   const handleBackdropClick = (event) => {
     if (event.target === event.currentTarget && !isSaving) {
@@ -102,47 +102,47 @@ function FormModal({ isOpen, mode, vehicle, isSaving, onClose, onSubmit }) {
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="form-modal-title">
         <div className="modal__header">
           <h2 id="form-modal-title">{title}</h2>
-          <button type="button" className="icon-button" onClick={onClose} disabled={isSaving} aria-label="Close form modal">
+          <button type="button" className="icon-button" onClick={onClose} disabled={isSaving} aria-label="إغلاق نافذة النموذج">
             ×
           </button>
         </div>
 
         <form className="form-grid" onSubmit={handleSubmit}>
           <label>
-            <span>Code *</span>
+            <span>الكود *</span>
             <input type="text" value={values.code} onChange={updateField('code')} disabled={isSaving} />
             {errors.code && <small className="field-error">{errors.code}</small>}
           </label>
 
           <label>
-            <span>Model *</span>
+            <span>الموديل *</span>
             <input type="text" value={values.model} onChange={updateField('model')} disabled={isSaving} />
             {errors.model && <small className="field-error">{errors.model}</small>}
           </label>
 
           <label>
-            <span>Year *</span>
+            <span>السنة *</span>
             <input type="number" value={values.year} onChange={updateField('year')} disabled={isSaving} />
             {errors.year && <small className="field-error">{errors.year}</small>}
           </label>
 
           <label>
-            <span>Price *</span>
+            <span>السعر *</span>
             <input type="number" step="0.01" value={values.price} onChange={updateField('price')} disabled={isSaving} />
             {errors.price && <small className="field-error">{errors.price}</small>}
           </label>
 
           <label className="form-grid__full">
-            <span>Description</span>
+            <span>الوصف</span>
             <textarea rows={4} value={values.description} onChange={updateField('description')} disabled={isSaving} />
           </label>
 
           <div className="modal__actions">
             <button type="button" className="btn btn--ghost" onClick={onClose} disabled={isSaving}>
-              Cancel
+              إلغاء
             </button>
             <button type="submit" className="btn btn--primary" disabled={isSaving}>
-              {isSaving ? 'Saving...' : mode === 'edit' ? 'Save Changes' : 'Add Vehicle'}
+              {isSaving ? 'جارٍ الحفظ...' : mode === 'edit' ? 'حفظ التغييرات' : 'إضافة مركبة'}
             </button>
           </div>
         </form>
