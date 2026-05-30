@@ -1,7 +1,16 @@
  import { useCallback, useMemo, useState } from 'react'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 
-const SORTABLE_COLUMNS = new Set(['code', 'model', 'year', 'price', 'description'])
+const SORTABLE_COLUMNS = new Set([
+  'code',
+  'car_number',
+  'model',
+  'year',
+  'price',
+  'kilometers',
+  'client_name',
+  'description',
+])
 const INITIAL_SORT = { key: 'created_at', direction: 'desc' }
 
 function normalizeSearchValue(value) {
@@ -44,13 +53,13 @@ export function useVehicles() {
   const [configError, setConfigError] = useState(
     isSupabaseConfigured
       ? ''
-      : 'Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env, then restart dev server.',
+      : 'Supabase לא מוגדר. יש להגדיר VITE_SUPABASE_URL ו־VITE_SUPABASE_ANON_KEY בקובץ .env ואז להפעיל מחדש את השרת.',
   )
 
   const fetchVehicles = useCallback(async () => {
     if (!isSupabaseConfigured || !supabase) {
       const message =
-        'Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env and restart the app.'
+        'Supabase לא מוגדר. יש להגדיר VITE_SUPABASE_URL ו־VITE_SUPABASE_ANON_KEY בקובץ .env ולהפעיל מחדש את האפליקציה.'
       setLoadError(message)
       setConfigError(message)
       setConnectionStatus('error')
@@ -65,7 +74,9 @@ export function useVehicles() {
     try {
       const { data, error } = await supabase
         .from('vehicles')
-        .select('id, code, model, year, price, description, created_at')
+        .select(
+          'id, code, car_number, model, year, price, kilometers, client_name, client_phone, description, created_at',
+        )
         .order('created_at', { ascending: false })
 
       if (error) {
@@ -76,21 +87,21 @@ export function useVehicles() {
       setConnectionStatus('connected')
       return { data: data ?? [], error: null }
     } catch (error) {
-      let message = error?.message || 'Failed to load vehicles.'
+      let message = error?.message || 'שגיאה בטעינת הרכבים'
 
       if (message.toLowerCase().includes('failed to fetch')) {
         message =
-          'Cannot connect to Supabase. Check URL/key in .env, internet connection, and restart dev server after changing env values.'
+          'לא ניתן להתחבר ל־Supabase. בדוק URL/KEY בקובץ .env, חיבור אינטרנט, והפעל מחדש את השרת אחרי שינוי משתני סביבה.'
       } else if (
         message.toLowerCase().includes('permission denied') ||
         message.toLowerCase().includes('row-level security') ||
         message.toLowerCase().includes('policy')
       ) {
         message =
-          'Supabase RLS/policy error on vehicles table. Add SELECT/INSERT/UPDATE/DELETE policies for your client role.'
+          'שגיאת הרשאות RLS/Policy בטבלת vehicles. יש להוסיף מדיניות SELECT/INSERT/UPDATE/DELETE לתפקיד הלקוח.'
       } else if (message.toLowerCase().includes('relation') && message.toLowerCase().includes('vehicles')) {
         message =
-          'Table "vehicles" was not found. Run schema.sql in Supabase SQL Editor to create the table.'
+          'הטבלה "vehicles" לא נמצאה. הרץ את schema.sql בעורך ה־SQL של Supabase כדי ליצור את הטבלה.'
       }
 
       setLoadError(message)
@@ -126,7 +137,7 @@ export function useVehicles() {
     async (payload) => {
       if (!supabase) {
         throw new Error(
-          'Supabase is not configured. Fill .env with VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, then restart.',
+          'Supabase לא מוגדר. יש למלא את .env עם VITE_SUPABASE_URL ו־VITE_SUPABASE_ANON_KEY ואז להפעיל מחדש.',
         )
       }
 
@@ -134,7 +145,7 @@ export function useVehicles() {
       try {
         const duplicate = await checkDuplicateCode(payload.code)
         if (duplicate) {
-          const duplicateError = new Error('Vehicle code already exists.')
+          const duplicateError = new Error('קוד המערכת כבר קיים במערכת')
           duplicateError.code = 'DUPLICATE_CODE'
           throw duplicateError
         }
@@ -142,9 +153,13 @@ export function useVehicles() {
         const { error } = await supabase.from('vehicles').insert([
           {
             code: payload.code.trim(),
+            car_number: payload.car_number.trim(),
             model: payload.model.trim(),
             year: Number(payload.year),
             price: Number(payload.price),
+            kilometers: Number(payload.kilometers),
+            client_name: payload.client_name.trim(),
+            client_phone: payload.client_phone.trim(),
             description: payload.description?.trim() || null,
           },
         ])
@@ -165,7 +180,7 @@ export function useVehicles() {
     async (id, payload) => {
       if (!supabase) {
         throw new Error(
-          'Supabase is not configured. Fill .env with VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, then restart.',
+          'Supabase לא מוגדר. יש למלא את .env עם VITE_SUPABASE_URL ו־VITE_SUPABASE_ANON_KEY ואז להפעיל מחדש.',
         )
       }
 
@@ -173,7 +188,7 @@ export function useVehicles() {
       try {
         const duplicate = await checkDuplicateCode(payload.code, id)
         if (duplicate) {
-          const duplicateError = new Error('Vehicle code already exists.')
+          const duplicateError = new Error('קוד המערכת כבר קיים במערכת')
           duplicateError.code = 'DUPLICATE_CODE'
           throw duplicateError
         }
@@ -182,9 +197,13 @@ export function useVehicles() {
           .from('vehicles')
           .update({
             code: payload.code.trim(),
+            car_number: payload.car_number.trim(),
             model: payload.model.trim(),
             year: Number(payload.year),
             price: Number(payload.price),
+            kilometers: Number(payload.kilometers),
+            client_name: payload.client_name.trim(),
+            client_phone: payload.client_phone.trim(),
             description: payload.description?.trim() || null,
           })
           .eq('id', id)
@@ -205,7 +224,7 @@ export function useVehicles() {
     async (id) => {
       if (!supabase) {
         throw new Error(
-          'Supabase is not configured. Fill .env with VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, then restart.',
+          'Supabase לא מוגדר. יש למלא את .env עם VITE_SUPABASE_URL ו־VITE_SUPABASE_ANON_KEY ואז להפעיל מחדש.',
         )
       }
 
@@ -232,7 +251,15 @@ export function useVehicles() {
           const code = normalizeSearchValue(vehicle.code)
           const model = normalizeSearchValue(vehicle.model)
           const year = normalizeSearchValue(vehicle.year)
-          return code.includes(query) || model.includes(query) || year.includes(query)
+          const carNumber = normalizeSearchValue(vehicle.car_number)
+          const clientName = normalizeSearchValue(vehicle.client_name)
+          return (
+            code.includes(query) ||
+            model.includes(query) ||
+            year.includes(query) ||
+            carNumber.includes(query) ||
+            clientName.includes(query)
+          )
         })
 
     return sortVehiclesList(searched, sort)

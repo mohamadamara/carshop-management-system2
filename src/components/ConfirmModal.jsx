@@ -10,16 +10,16 @@ function ConfirmModal({ vehicle, isOpen, isDeleting, onCancel, onConfirm }) {
   return (
     <div className="modal-backdrop" onClick={handleBackdropClick}>
       <div className="modal modal--confirm" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
-        <h2 id="confirm-title">حذف مركبة</h2>
+        <h2 id="confirm-title">מחיקת רכב?</h2>
         <p>
-          هل أنت متأكد أنك تريد حذف <strong>{vehicle.model}</strong> ({vehicle.code})؟
+          {vehicle.model} ({vehicle.code}) יימחק לצמיתות מהמסד נתונים. פעולה זו אינה ניתנת לביטול.
         </p>
         <div className="modal__actions">
           <button type="button" className="btn btn--ghost" onClick={onCancel} disabled={isDeleting}>
-            إلغاء
+            ביטול
           </button>
           <button type="button" className="btn btn--danger" onClick={onConfirm} disabled={isDeleting}>
-            {isDeleting ? 'جارٍ الحذف...' : 'حذف المركبة'}
+            {isDeleting ? 'מוחק...' : 'כן, מחק'}
           </button>
         </div>
       </div>

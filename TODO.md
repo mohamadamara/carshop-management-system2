@@ -1,16 +1,21 @@
-# TODO - Arabic Localization + RTL + ILS Currency
+# TODO - Hebrew Localization + Data Model Expansion + RTL
 
-- [x] Update all UI strings to Arabic in:
-  - [x] src/App.jsx
-  - [x] src/components/ConfirmModal.jsx
-  - [x] src/components/DetailModal.jsx
-  - [x] src/components/FormModal.jsx
-  - [x] src/components/VehicleTable.jsx
-  - [x] src/components/Toast.jsx
-- [x] Change currency/number locale formatting to Arabic with Israeli Shekel (ILS)
-- [x] Enable full RTL direction for Arabic users in app layout
-- [x] Update styles for RTL readability and alignment in:
-  - [x] src/App.css
-  - [x] src/index.css
-- [x] Run build check: npm run build
-- [x] Mark completed tasks in this TODO
+- [ ] Update `schema.sql` to include `car_number`, `client_name`, `client_phone`, `kilometers`
+- [ ] Update `src/hooks/useVehicles.js` for new fields in select/insert/update/sort/search and Hebrew error messages
+- [ ] Update `src/components/FormModal.jsx`:
+  - [ ] Add all required new fields
+  - [ ] Apply validation rules (year/price/km/phone/required/duplicate handling)
+  - [ ] Keep 2-column layout with description full width
+  - [ ] Disable save button while saving
+- [ ] Update `src/components/DetailModal.jsx` to show all required fields including created_at
+- [ ] Update `src/components/VehicleTable.jsx` columns and empty/error/loading Hebrew strings
+- [ ] Update `src/App.jsx` all visible text to Hebrew and status bar wording
+- [ ] Update `src/components/ConfirmModal.jsx` delete confirmation Hebrew text
+- [ ] Update `src/components/Toast.jsx` aria label Hebrew text
+- [ ] Update RTL and typography:
+  - [ ] `index.html` → `<html lang="he" dir="rtl">`
+  - [ ] `src/App.css` → Heebo import, body RTL + right align, Rajdhani usage for numbers/logo only
+  - [ ] Search icon on right, right-align table headers/cells/modal/form/errors
+  - [ ] Keep toast bottom-left and Add button on left in toolbar
+- [ ] Run build check: `npm run build`
+- [ ] Mark all TODO items complete

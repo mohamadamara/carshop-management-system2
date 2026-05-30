@@ -1,9 +1,14 @@
 function formatCurrency(value) {
   const numericValue = Number(value ?? 0)
-  return new Intl.NumberFormat('ar-IL', {
+  return new Intl.NumberFormat('he-IL', {
     style: 'currency',
     currency: 'ILS',
   }).format(numericValue)
+}
+
+function formatKilometers(value) {
+  const numericValue = Number(value ?? 0)
+  return `${numericValue.toLocaleString('he-IL')} ק״מ`
 }
 
 function truncateDescription(value) {
@@ -33,7 +38,7 @@ function VehicleTable({
   if (isLoading) {
     return (
       <section className="table-card">
-        <div className="table-loading">جارٍ تحميل المركبات...</div>
+        <div className="table-loading">טוען רכבים...</div>
       </section>
     )
   }
@@ -41,9 +46,9 @@ function VehicleTable({
   if (loadError) {
     return (
       <section className="table-card table-error">
-        <p>فشل في تحميل المركبات: {loadError}</p>
+        <p>שגיאה בטעינת הרכבים: {loadError}</p>
         <button type="button" className="btn btn--primary" onClick={onRetry}>
-          إعادة المحاولة
+          רענן
         </button>
       </section>
     )
@@ -52,17 +57,21 @@ function VehicleTable({
   if (!totalCount) {
     return (
       <section className="table-card table-empty">
-        <p>لا توجد مركبات حالياً. أضف أول مركبة للبدء.</p>
+        <p>אין רכבים במלאי</p>
+        <small>לחץ על 'הוסף רכב' כדי להתחיל</small>
       </section>
     )
   }
 
   const columns = [
-    { key: 'code', label: 'الكود' },
-    { key: 'model', label: 'الموديل' },
-    { key: 'year', label: 'السنة' },
-    { key: 'price', label: 'السعر' },
-    { key: 'description', label: 'الوصف' },
+    { key: 'code', label: 'קוד מערכת' },
+    { key: 'car_number', label: 'מספר רכב' },
+    { key: 'model', label: 'דגם' },
+    { key: 'year', label: 'שנה' },
+    { key: 'price', label: 'מחיר' },
+    { key: 'kilometers', label: 'ק״מ' },
+    { key: 'client_name', label: 'לקוח' },
+    { key: 'client_phone', label: 'טלפון' },
   ]
 
   return (
@@ -79,14 +88,15 @@ function VehicleTable({
                   </button>
                 </th>
               ))}
-              <th>الإجراءات</th>
+              <th>פעולות</th>
             </tr>
           </thead>
           <tbody>
             {vehicles.length === 0 ? (
               <tr>
-                <td colSpan={6} className="no-results">
-                  لا توجد مركبات تطابق البحث الحالي.
+                <td colSpan={10} className="no-results">
+                  <p>לא נמצאו רכבים התואמים לחיפוש</p>
+                  <small>נסה מילת חיפוש אחרת</small>
                 </td>
               </tr>
             ) : (
@@ -98,16 +108,19 @@ function VehicleTable({
                   onDoubleClick={() => onDoubleClick(vehicle)}
                 >
                   <td>{vehicle.code}</td>
+                  <td>{vehicle.car_number}</td>
                   <td>{vehicle.model}</td>
                   <td>{vehicle.year}</td>
                   <td>{formatCurrency(vehicle.price)}</td>
-                  <td title={vehicle.description || ''}>{truncateDescription(vehicle.description)}</td>
+                  <td>{formatKilometers(vehicle.kilometers)}</td>
+                  <td>{vehicle.client_name}</td>
+                  <td>{vehicle.client_phone}</td>
                   <td className="actions-cell">
                     <button type="button" className="btn btn--small" onClick={() => onEdit(vehicle)}>
-                      تعديل
+                      ערוך
                     </button>
                     <button type="button" className="btn btn--small btn--danger" onClick={() => onDelete(vehicle)}>
-                      حذف
+                      מחק
                     </button>
                   </td>
                 </tr>
@@ -116,6 +129,7 @@ function VehicleTable({
           </tbody>
         </table>
       </div>
+      <div className="hint">לחץ פעמיים על שורה לצפייה בפרטים</div>
     </section>
   )
 }
