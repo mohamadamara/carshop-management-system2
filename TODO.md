@@ -1,21 +1,10 @@
-# TODO - Hebrew Localization + Data Model Expansion + RTL
+# TODO - Mobile Layout Fix (Toolbar Visibility)
 
-- [ ] Update `schema.sql` to include `car_number`, `client_name`, `client_phone`, `kilometers`
-- [ ] Update `src/hooks/useVehicles.js` for new fields in select/insert/update/sort/search and Hebrew error messages
-- [ ] Update `src/components/FormModal.jsx`:
-  - [ ] Add all required new fields
-  - [ ] Apply validation rules (year/price/km/phone/required/duplicate handling)
-  - [ ] Keep 2-column layout with description full width
-  - [ ] Disable save button while saving
-- [ ] Update `src/components/DetailModal.jsx` to show all required fields including created_at
-- [ ] Update `src/components/VehicleTable.jsx` columns and empty/error/loading Hebrew strings
-- [ ] Update `src/App.jsx` all visible text to Hebrew and status bar wording
-- [ ] Update `src/components/ConfirmModal.jsx` delete confirmation Hebrew text
-- [ ] Update `src/components/Toast.jsx` aria label Hebrew text
-- [ ] Update RTL and typography:
-  - [ ] `index.html` → `<html lang="he" dir="rtl">`
-  - [ ] `src/App.css` → Heebo import, body RTL + right align, Rajdhani usage for numbers/logo only
-  - [ ] Search icon on right, right-align table headers/cells/modal/form/errors
-  - [ ] Keep toast bottom-left and Add button on left in toolbar
+- [x] Analyze current layout files (`index.html`, `src/App.css`, `src/App.jsx`)
+- [ ] Update `index.html` viewport meta to include `viewport-fit=cover`
+- [ ] Update baseline height rules in `src/App.css` for `html` and `body`
+- [ ] Update toolbar/layout/button rules in `src/App.css` using mapped selectors
+- [ ] Replace old responsive media blocks in `src/App.css` with requested tablet/mobile behavior
+- [ ] Update toolbar button classNames in `src/App.jsx` for refresh/add buttons
 - [ ] Run build check: `npm run build`
-- [ ] Mark all TODO items complete
+- [ ] Confirm mobile acceptance criteria are satisfied

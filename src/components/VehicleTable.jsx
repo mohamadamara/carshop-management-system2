@@ -1,10 +1,5 @@
-function formatCurrency(value) {
-  const numericValue = Number(value ?? 0)
-  return new Intl.NumberFormat('he-IL', {
-    style: 'currency',
-    currency: 'ILS',
-  }).format(numericValue)
-}
+
+import { useEffect, useState } from 'react'
 
 function formatKilometers(value) {
   const numericValue = Number(value ?? 0)
@@ -63,16 +58,95 @@ function VehicleTable({
     )
   }
 
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768)
+
+  useEffect(() => {
+    const handler = () => setIsMobile(window.innerWidth < 768)
+    window.addEventListener('resize', handler)
+    return () => window.removeEventListener('resize', handler)
+  }, [])
+
   const columns = [
-    { key: 'code', label: 'קוד מערכת' },
+    { key: 'client_name', label: 'שם לקוח' },
+    { key: 'client_phone', label: 'טלפון לקוח' },
     { key: 'car_number', label: 'מספר רכב' },
+    { key: 'kilometers', label: 'ק״מ' },
     { key: 'model', label: 'דגם' },
     { key: 'year', label: 'שנה' },
-    { key: 'price', label: 'מחיר' },
-    { key: 'kilometers', label: 'ק״מ' },
-    { key: 'client_name', label: 'לקוח' },
-    { key: 'client_phone', label: 'טלפון' },
+    { key: 'code', label: 'קוד מערכת' },
+    { key: 'description', label: 'תיאור' },
   ]
+
+  if (isMobile) {
+    return (
+      <section className="table-card">
+        <div className="vehicle-cards">
+          {vehicles.length === 0 ? (
+            <div className="table-empty">
+              <p>לא נמצאו רכבים התואמים לחיפוש</p>
+              <small>נסה מילת חיפוש אחרת</small>
+            </div>
+          ) : (
+            vehicles.map((vehicle) => (
+              <div
+                key={vehicle.id}
+                className={`vehicle-card ${selectedId === vehicle.id ? 'selected' : ''}`}
+                onClick={() => onSelect(vehicle)}
+                onDoubleClick={() => onDoubleClick(vehicle)}
+              >
+                <div className="vc-header">
+                  <div className="vc-name">{vehicle.client_name}</div>
+                  <div className="vc-code">{vehicle.code}</div>
+                </div>
+                <div className="vc-row">
+                  <span className="vc-label">מספר רכב</span>
+                  <span className="vc-value">{vehicle.car_number}</span>
+                </div>
+                <div className="vc-row">
+                  <span className="vc-label">דגם</span>
+                  <span className="vc-value">
+                    {vehicle.model} {vehicle.year}
+                  </span>
+                </div>
+                <div className="vc-row">
+                  <span className="vc-label">ק״מ</span>
+                  <span className="vc-value">{formatKilometers(vehicle.kilometers)}</span>
+                </div>
+                <div className="vc-row">
+                  <span className="vc-label">טלפון</span>
+                  <span className="vc-value">{vehicle.client_phone}</span>
+                </div>
+                {vehicle.description && <div className="vc-desc">{vehicle.description}</div>}
+                <div className="vc-actions">
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--small"
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      onEdit(vehicle)
+                    }}
+                  >
+                    ערוך
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--danger btn--small"
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      onDelete(vehicle)
+                    }}
+                  >
+                    מחק
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+        <div className="hint">לחץ פעמיים על שורה לצפייה בפרטים</div>
+      </section>
+    )
+  }
 
   return (
     <section className="table-card">
@@ -94,7 +168,7 @@ function VehicleTable({
           <tbody>
             {vehicles.length === 0 ? (
               <tr>
-                <td colSpan={10} className="no-results">
+                <td colSpan={9} className="no-results">
                   <p>לא נמצאו רכבים התואמים לחיפוש</p>
                   <small>נסה מילת חיפוש אחרת</small>
                 </td>
@@ -107,14 +181,14 @@ function VehicleTable({
                   onClick={() => onSelect(vehicle)}
                   onDoubleClick={() => onDoubleClick(vehicle)}
                 >
-                  <td>{vehicle.code}</td>
-                  <td>{vehicle.car_number}</td>
-                  <td>{vehicle.model}</td>
-                  <td>{vehicle.year}</td>
-                  <td>{formatCurrency(vehicle.price)}</td>
-                  <td>{formatKilometers(vehicle.kilometers)}</td>
                   <td>{vehicle.client_name}</td>
                   <td>{vehicle.client_phone}</td>
+                  <td>{vehicle.car_number}</td>
+                  <td>{formatKilometers(vehicle.kilometers)}</td>
+                  <td>{vehicle.model}</td>
+                  <td>{vehicle.year}</td>
+                  <td>{vehicle.code}</td>
+                  <td>{truncateDescription(vehicle.description)}</td>
                   <td className="actions-cell">
                     <button type="button" className="btn btn--small" onClick={() => onEdit(vehicle)}>
                       ערוך

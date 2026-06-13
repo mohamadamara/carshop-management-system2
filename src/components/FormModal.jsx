@@ -143,15 +143,27 @@ function FormModal({ isOpen, mode, vehicle, isSaving, onClose, onSubmit }) {
 
         <form className="form-grid" onSubmit={handleSubmit}>
           <label>
-            <span>קוד מערכת *</span>
-            <input type="text" value={values.code} onChange={updateField('code')} disabled={isSaving} aria-invalid={Boolean(errors.code)} />
-            {errors.code && <small className="field-error">{errors.code}</small>}
+            <span>שם לקוח *</span>
+            <input type="text" value={values.client_name} onChange={updateField('client_name')} disabled={isSaving} aria-invalid={Boolean(errors.client_name)} />
+            {errors.client_name && <small className="field-error">{errors.client_name}</small>}
+          </label>
+
+          <label>
+            <span>טלפון לקוח *</span>
+            <input type="text" value={values.client_phone} onChange={updateField('client_phone')} disabled={isSaving} aria-invalid={Boolean(errors.client_phone)} placeholder="05X-XXXXXXX / 05XXXXXXXX" />
+            {errors.client_phone && <small className="field-error">{errors.client_phone}</small>}
           </label>
 
           <label>
             <span>מספר רכב *</span>
             <input type="text" value={values.car_number} onChange={updateField('car_number')} disabled={isSaving} aria-invalid={Boolean(errors.car_number)} />
             {errors.car_number && <small className="field-error">{errors.car_number}</small>}
+          </label>
+
+          <label>
+            <span>ק״מ *</span>
+            <input type="number" min="0" step="1" value={values.kilometers} onChange={updateField('kilometers')} disabled={isSaving} aria-invalid={Boolean(errors.kilometers)} />
+            {errors.kilometers && <small className="field-error">{errors.kilometers}</small>}
           </label>
 
           <label>
@@ -173,21 +185,9 @@ function FormModal({ isOpen, mode, vehicle, isSaving, onClose, onSubmit }) {
           </label>
 
           <label>
-            <span>ק״מ *</span>
-            <input type="number" min="0" step="1" value={values.kilometers} onChange={updateField('kilometers')} disabled={isSaving} aria-invalid={Boolean(errors.kilometers)} />
-            {errors.kilometers && <small className="field-error">{errors.kilometers}</small>}
-          </label>
-
-          <label>
-            <span>שם לקוח *</span>
-            <input type="text" value={values.client_name} onChange={updateField('client_name')} disabled={isSaving} aria-invalid={Boolean(errors.client_name)} />
-            {errors.client_name && <small className="field-error">{errors.client_name}</small>}
-          </label>
-
-          <label>
-            <span>טלפון לקוח *</span>
-            <input type="text" value={values.client_phone} onChange={updateField('client_phone')} disabled={isSaving} aria-invalid={Boolean(errors.client_phone)} placeholder="05X-XXXXXXX / 05XXXXXXXX" />
-            {errors.client_phone && <small className="field-error">{errors.client_phone}</small>}
+            <span>קוד מערכת *</span>
+            <input type="text" value={values.code} onChange={updateField('code')} disabled={isSaving} aria-invalid={Boolean(errors.code)} />
+            {errors.code && <small className="field-error">{errors.code}</small>}
           </label>
 
           <label className="form-grid__full">

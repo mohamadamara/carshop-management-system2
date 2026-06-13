@@ -38,12 +38,20 @@ function DetailModal({ vehicle, isOpen, onClose, onEdit, onDelete }) {
 
         <dl className="detail-grid">
           <div>
-            <dt>קוד מערכת</dt>
-            <dd>{vehicle.code}</dd>
+            <dt>שם לקוח</dt>
+            <dd>{vehicle.client_name}</dd>
+          </div>
+          <div>
+            <dt>טלפון לקוח</dt>
+            <dd>{vehicle.client_phone}</dd>
           </div>
           <div>
             <dt>מספר רכב</dt>
             <dd>{vehicle.car_number}</dd>
+          </div>
+          <div>
+            <dt>ק״מ</dt>
+            <dd>{formatKilometers(vehicle.kilometers)}</dd>
           </div>
           <div>
             <dt>דגם</dt>
@@ -58,16 +66,8 @@ function DetailModal({ vehicle, isOpen, onClose, onEdit, onDelete }) {
             <dd>{formatCurrency(vehicle.price)}</dd>
           </div>
           <div>
-            <dt>ק״מ</dt>
-            <dd>{formatKilometers(vehicle.kilometers)}</dd>
-          </div>
-          <div>
-            <dt>שם לקוח</dt>
-            <dd>{vehicle.client_name}</dd>
-          </div>
-          <div>
-            <dt>טלפון לקוח</dt>
-            <dd>{vehicle.client_phone}</dd>
+            <dt>קוד מערכת</dt>
+            <dd>{vehicle.code}</dd>
           </div>
           <div className="detail-grid__full">
             <dt>תיאור</dt>

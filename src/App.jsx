@@ -124,22 +124,27 @@ function App() {
       </header>
 
       <section className="toolbar">
-        <input
-          type="search"
-          placeholder="חיפוש לפי קוד, דגם או שנה..."
-          value={searchTerm}
-          onChange={(event) => setSearchTerm(event.target.value)}
-          className="search-input"
-        />
-        <div className="toolbar__actions">
-          <button type="button" className="btn btn--primary" onClick={openAddModal}>
-            הוסף רכב
-          </button>
-          <span className="record-count">{countLabel}</span>
-          <button type="button" className="btn btn--ghost" onClick={fetchVehicles} disabled={isLoading || isMutating}>
-            רענן
-          </button>
+        <div className="search-wrap">
+          <input
+            type="search"
+            placeholder="חיפוש לפי קוד, דגם או שנה..."
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
+            className="search-input"
+          />
         </div>
+        <button
+          type="button"
+          className="btn btn--ghost btn-refresh"
+          onClick={fetchVehicles}
+          disabled={isLoading || isMutating}
+        >
+          רענן
+        </button>
+        <button type="button" className="btn btn--primary btn-primary btn-add" onClick={openAddModal}>
+          + הוסף רכב
+        </button>
+        <span className="record-count count-badge">{countLabel}</span>
       </section>
 
       <VehicleTable
