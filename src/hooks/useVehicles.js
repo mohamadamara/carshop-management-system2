@@ -220,6 +220,34 @@ export function useVehicles() {
     [checkDuplicateCode, fetchVehicles],
   )
 
+  const fetchVehicleHistory = useCallback(async (vehicleId) => {
+    if (!supabase) {
+      throw new Error(
+        'Supabase לא מוגדר. יש למלא את .env עם VITE_SUPABASE_URL ו־VITE_SUPABASE_ANON_KEY ואז להפעיל מחדש.',
+      )
+    }
+
+    const { data, error } = await supabase
+      .from('vehicle_history')
+      .select('id, operation, changed_at, changed_fields, old_data, new_data')
+      .eq('vehicle_id', vehicleId)
+      .order('changed_at', { ascending: false })
+
+    if (error) {
+      if (
+        error.message?.toLowerCase().includes('relation') &&
+        error.message?.toLowerCase().includes('vehicle_history')
+      ) {
+        throw new Error(
+          'טבלת ההיסטוריה לא נמצאה. הרץ את history_schema.sql בעורך ה־SQL של Supabase.',
+        )
+      }
+      throw error
+    }
+
+    return data ?? []
+  }, [])
+
   const deleteVehicle = useCallback(
     async (id) => {
       if (!supabase) {
@@ -298,6 +326,7 @@ export function useVehicles() {
     createVehicle,
     updateVehicle,
     deleteVehicle,
+    fetchVehicleHistory,
     changeSort,
   }
 }

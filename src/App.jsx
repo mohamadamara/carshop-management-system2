@@ -23,6 +23,7 @@ function App() {
     createVehicle,
     updateVehicle,
     deleteVehicle,
+    fetchVehicleHistory,
     changeSort,
   } = useVehicles()
 
@@ -183,6 +184,7 @@ function App() {
       <DetailModal
         isOpen={Boolean(detailVehicle)}
         vehicle={detailVehicle}
+        onLoadHistory={fetchVehicleHistory}
         onClose={() => setDetailVehicle(null)}
         onEdit={() => {
           if (!detailVehicle) return
