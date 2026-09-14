@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
 import * as api from './lib/api'
 import { isSupabaseConfigured } from './lib/supabase'
-import { can, loadRole, ROLES, saveRole } from './lib/roles'
+import { can, ROLES } from './lib/roles'
 import { useToast } from './hooks/useToast'
 import Toast from './components/Toast'
 import Dashboard from './views/Dashboard'
+import AllVehicles from './views/AllVehicles'
 import SearchResults from './views/SearchResults'
 import VehicleView from './views/VehicleView'
 import ServiceView from './views/ServiceView'
@@ -31,11 +32,9 @@ function App() {
   const bump = () => setRefreshKey((k) => k + 1)
 
   // --- role (placeholder for real auth) -------------------------------------
-  const [role, setRole] = useState(loadRole())
-  const changeRole = (r) => {
-    setRole(r)
-    saveRole(r)
-  }
+  // Everyone is treated as owner until real login is wired; the switcher UI was
+  // removed on request. Role-gating still works via `role` below.
+  const [role] = useState('owner')
 
   // --- connection status ----------------------------------------------------
   const [connection, setConnection] = useState(isSupabaseConfigured ? 'checking' : 'error')
@@ -68,6 +67,7 @@ function App() {
   // --- navigation helpers ---------------------------------------------------
   const openVehicle = (id) => push({ view: 'vehicle', id })
   const openService = (id) => push({ view: 'service', id })
+  const openAllVehicles = () => push({ view: 'vehicles' })
 
   // --- customer create ------------------------------------------------------
   const handleCreateCustomer = async ({ customer, vehicle }) => {
@@ -209,14 +209,6 @@ function App() {
             )}
           </div>
 
-          <select className="role-select" value={role} onChange={(e) => changeRole(e.target.value)} title="תפקיד (זמני)">
-            {Object.entries(ROLES).map(([k, r]) => (
-              <option key={k} value={k}>
-                {r.label}
-              </option>
-            ))}
-          </select>
-
           <span className={`connection connection--${connection}`}>
             <span className="status-dot" />
             {connectionLabel}
@@ -229,9 +221,19 @@ function App() {
           <Dashboard
             refreshKey={refreshKey}
             onOpenVehicle={openVehicle}
+            onShowAllVehicles={openAllVehicles}
             onNewCustomer={() => setNewCustomer(true)}
             onNewVehicle={() => setVehicleModal({ mode: 'add' })}
             onFocusSearch={focusSearch}
+          />
+        )}
+
+        {current.view === 'vehicles' && (
+          <AllVehicles
+            role={role}
+            refreshKey={refreshKey}
+            onOpenVehicle={openVehicle}
+            onNewVehicle={() => setVehicleModal({ mode: 'add' })}
           />
         )}
 
@@ -287,7 +289,7 @@ function App() {
       {serviceModal && (
         <ServiceModal
           vehicle={serviceModal.vehicle}
-          customer={serviceModal.vehicle?.customers}
+          customer={serviceModal.vehicle?.customers ?? { name: serviceModal.vehicle?.owner_name }}
           busy={busy}
           onClose={() => setServiceModal(null)}
           onSubmit={handleServiceSubmit}

@@ -11,7 +11,7 @@ function greeting() {
 }
 
 // The dashboard answers only one question: "what do I need to know right now?"
-function Dashboard({ refreshKey, onOpenVehicle, onNewCustomer, onNewVehicle, onFocusSearch }) {
+function Dashboard({ refreshKey, onOpenVehicle, onShowAllVehicles, onNewCustomer, onNewVehicle, onFocusSearch }) {
   const [stats, setStats] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -75,15 +75,18 @@ function Dashboard({ refreshKey, onOpenVehicle, onNewCustomer, onNewVehicle, onF
           <div className="stat-card__num">{stats.completedToday}</div>
           <div className="stat-card__label">הושלמו היום</div>
         </div>
-        <div className="stat-card">
-          <div className="stat-card__num">{stats.customerCount}</div>
-          <div className="stat-card__label">לקוחות</div>
-        </div>
+        <button className="stat-card stat-card--link" onClick={onShowAllVehicles}>
+          <div className="stat-card__num">{stats.vehicleCount}</div>
+          <div className="stat-card__label">רכבים · הצג הכל ›</div>
+        </button>
       </div>
 
       <div className="quick-actions">
         <button className="btn btn--primary btn--lg" onClick={onFocusSearch}>
           🔍 חפש רכב / לקוח
+        </button>
+        <button className="btn btn--ghost btn--lg" onClick={onShowAllVehicles}>
+          🚗 כל הרכבים
         </button>
         <button className="btn btn--ghost btn--lg" onClick={onNewCustomer}>
           + לקוח חדש
@@ -96,6 +99,9 @@ function Dashboard({ refreshKey, onOpenVehicle, onNewCustomer, onNewVehicle, onF
       <section className="panel">
         <div className="panel__head">
           <h3>רכבים אחרונים</h3>
+          <button className="link-button" onClick={onShowAllVehicles}>
+            הצג הכל ›
+          </button>
         </div>
         {stats.recentVehicles.length === 0 ? (
           <EmptyState icon="🚗" title="אין רכבים עדיין" hint="הוסף רכב כדי להתחיל." actionLabel="+ רכב חדש" onAction={onNewVehicle} />
@@ -107,7 +113,7 @@ function Dashboard({ refreshKey, onOpenVehicle, onNewCustomer, onNewVehicle, onF
                   {v.model} {v.year}
                 </div>
                 <div className="mini-card__sub">{v.car_number}</div>
-                <div className="mini-card__owner">{v.customers?.name ?? '—'}</div>
+                <div className="mini-card__owner">{v.owner_name ?? '—'}</div>
               </button>
             ))}
           </div>

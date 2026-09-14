@@ -315,12 +315,27 @@ h1, h2, h3, h4 {
 .stat-card__label { color: var(--text-2); font-size: 13px; }
 .stat-card__sub { margin-top: 4px; font-weight: 600; color: var(--accent-amber); }
 
+.stat-card--link { cursor: pointer; border: 1px solid var(--border-1); font: inherit; }
+.stat-card--link:hover { background: var(--bg-hover); }
+
 .quick-actions {
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
 }
-.quick-actions .btn { flex: 1; min-width: 160px; }
+.quick-actions .btn { flex: 1; min-width: 150px; }
+
+.list-tools { display: flex; align-items: center; gap: 10px; }
+.list-filter {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  font: inherit;
+  color: var(--text-1);
+}
+.list-filter:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
 
 /* ---------------------------------------------------------------- panels */
 .panel {

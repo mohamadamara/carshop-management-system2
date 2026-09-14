@@ -45,7 +45,7 @@ function SearchResults({ term, onOpenVehicle, onNewCustomer }) {
                 <div className="result-card__title">
                   {v.model} {v.year}
                 </div>
-                <div className="result-card__owner">{v.customers?.name ?? 'ללא בעלים'}</div>
+                <div className="result-card__owner">{v.owner_name ?? 'ללא בעלים'}</div>
               </div>
               <div className="result-card__meta">
                 <span>{v.car_number}</span>

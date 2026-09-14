@@ -48,8 +48,8 @@ function VehicleView({ vehicleId, role, refreshKey, onNewService, onOpenService,
           </h2>
           <div className="vehicle-hero__plate">{vehicle.car_number}</div>
           <div className="vehicle-hero__owner">
-            בעלים: <strong>{vehicle.customers?.name ?? '—'}</strong>
-            {vehicle.customers?.phone && <span className="muted"> · {vehicle.customers.phone}</span>}
+            בעלים: <strong>{vehicle.owner_name ?? '—'}</strong>
+            {vehicle.owner_phone && <span className="muted"> · {vehicle.owner_phone}</span>}
           </div>
           <div className="vehicle-hero__meta">
             <span>{formatKm(vehicle.kilometers)}</span>

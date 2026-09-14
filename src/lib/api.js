@@ -39,6 +39,47 @@ function wrap(error, fallback) {
   return e
 }
 
+// Two ways to read a vehicle:
+//  RICH — includes the new customer link (needs carshop_schema.sql).
+//  BASE — only the original columns that always exist, so pre-existing vehicles
+//         still load even before the new schema is applied.
+const VEHICLE_RICH =
+  'id, code, car_number, model, year, price, kilometers, vin, engine_number, description, customer_id, client_name, client_phone, customers ( id, name, phone, email )'
+const VEHICLE_BASE =
+  'id, code, car_number, model, year, price, kilometers, description, client_name, client_phone, created_at'
+
+// Give every vehicle a consistent owner_name / owner_phone: prefer the linked
+// customer, fall back to the original client_name/client_phone on the row.
+function normalizeVehicle(v) {
+  if (!v) return v
+  return {
+    ...v,
+    owner_name: v.customers?.name || v.client_name || null,
+    owner_phone: v.customers?.phone || v.client_phone || null,
+  }
+}
+
+// Run a vehicles query, trying RICH first and falling back to BASE so old data
+// shows up whether or not the new schema has been applied yet.
+async function queryVehicles({ orRich, orBase, limit } = {}) {
+  const run = (cols, orClause) => {
+    let q = supabase.from('vehicles').select(cols).order('created_at', { ascending: false })
+    if (orClause) q = q.or(orClause)
+    if (limit) q = q.limit(limit)
+    return q
+  }
+  let { data, error } = await run(VEHICLE_RICH, orRich)
+  if (error) ({ data, error } = await run(VEHICLE_BASE, orBase))
+  if (error) throw wrap(error, 'טעינת הרכבים נכשלה')
+  return (data ?? []).map(normalizeVehicle)
+}
+
+// Every vehicle in the shop (the "All Vehicles" browse screen).
+export async function listVehicles() {
+  ensure()
+  return queryVehicles()
+}
+
 // ---------------------------------------------------------------------------
 // Connection check (for the status indicator)
 // ---------------------------------------------------------------------------
@@ -59,34 +100,31 @@ export async function search(term) {
   if (!q) return []
 
   const like = `%${q}%`
-  const { data, error } = await supabase
-    .from('vehicles')
-    .select(
-      'id, code, car_number, model, year, kilometers, vin, description, customer_id, customers ( id, name, phone )',
-    )
-    .or(
-      [
-        `car_number.ilike.${like}`,
-        `model.ilike.${like}`,
-        `code.ilike.${like}`,
-        `vin.ilike.${like}`,
-      ].join(','),
-    )
-    .limit(50)
 
-  if (error) throw wrap(error, 'החיפוש נכשל')
+  // Primary search across vehicle columns + the owner name/phone stored on the
+  // row (covers pre-existing data). RICH also searches VIN; BASE is the fallback.
+  const main = await queryVehicles({
+    orRich: `car_number.ilike.${like},model.ilike.${like},code.ilike.${like},vin.ilike.${like},client_name.ilike.${like},client_phone.ilike.${like}`,
+    orBase: `car_number.ilike.${like},model.ilike.${like},code.ilike.${like},client_name.ilike.${like},client_phone.ilike.${like}`,
+    limit: 50,
+  })
 
-  // Also match by customer name / phone (separate query, then merge unique).
-  const { data: byCustomer } = await supabase
-    .from('vehicles')
-    .select(
-      'id, code, car_number, model, year, kilometers, vin, description, customer_id, customers!inner ( id, name, phone )',
-    )
-    .or(`name.ilike.${like},phone.ilike.${like}`, { foreignTable: 'customers' })
-    .limit(50)
+  // Best-effort: also match vehicles by their LINKED customer (new data). If the
+  // customers relationship isn't there yet, just skip it.
+  let byCustomer = []
+  try {
+    const r = await supabase
+      .from('vehicles')
+      .select(VEHICLE_RICH)
+      .or(`name.ilike.${like},phone.ilike.${like}`, { foreignTable: 'customers' })
+      .limit(50)
+    if (!r.error) byCustomer = (r.data ?? []).map(normalizeVehicle)
+  } catch {
+    /* ignore — relationship not available */
+  }
 
   const map = new Map()
-  ;[...(data ?? []), ...(byCustomer ?? [])].forEach((v) => map.set(v.id, v))
+  ;[...main, ...byCustomer].forEach((v) => map.set(v.id, v))
   return [...map.values()]
 }
 
@@ -99,28 +137,28 @@ export async function dashboard() {
   const off = today.getTimezoneOffset()
   const todayStr = new Date(today.getTime() - off * 60000).toISOString().slice(0, 10)
 
-  const [openRes, dueRes, doneRes, recentRes, custRes] = await Promise.all([
+  const [openRes, dueRes, doneRes, recentVehicles, vehicleCountRes, custRes] = await Promise.all([
     supabase.from('services').select('id', { count: 'exact', head: true }).eq('status', 'open'),
     supabase.from('services').select('id, balance', { count: 'exact' }).gt('balance', 0).eq('status', 'open'),
     supabase.from('services').select('id', { count: 'exact', head: true }).eq('status', 'completed').eq('service_date', todayStr),
-    supabase
-      .from('vehicles')
-      .select('id, code, car_number, model, year, customers ( name, phone )')
-      .order('created_at', { ascending: false })
-      .limit(6),
+    queryVehicles({ limit: 6 }),
+    supabase.from('vehicles').select('id', { count: 'exact', head: true }),
     supabase.from('customers').select('id', { count: 'exact', head: true }),
   ])
 
   const outstandingTotal = (dueRes.data ?? []).reduce((sum, s) => sum + Number(s.balance || 0), 0)
+  const vehicleCount = vehicleCountRes.count ?? 0
 
   return {
     inService: openRes.count ?? 0,
     outstandingCount: dueRes.count ?? 0,
     outstandingTotal,
     completedToday: doneRes.count ?? 0,
-    recentVehicles: recentRes.data ?? [],
+    recentVehicles,
+    vehicleCount,
     customerCount: custRes.count ?? 0,
-    isEmpty: (custRes.count ?? 0) === 0 && (recentRes.data ?? []).length === 0,
+    // Only truly empty when there are no vehicles AND no customers.
+    isEmpty: vehicleCount === 0 && (custRes.count ?? 0) === 0 && recentVehicles.length === 0,
   }
 }
 
@@ -143,15 +181,12 @@ export async function createCustomer({ name, phone, email, notes }) {
 // ---------------------------------------------------------------------------
 export async function getVehicle(id) {
   ensure()
-  const { data, error } = await supabase
-    .from('vehicles')
-    .select(
-      'id, code, car_number, model, year, price, kilometers, vin, engine_number, description, customer_id, customers ( id, name, phone, email )',
-    )
-    .eq('id', id)
-    .single()
-  if (error) throw wrap(error, 'טעינת הרכב נכשלה')
-  return data
+  let { data, error } = await supabase.from('vehicles').select(VEHICLE_RICH).eq('id', id).single()
+  if (error) {
+    ;({ data, error } = await supabase.from('vehicles').select(VEHICLE_BASE).eq('id', id).single())
+    if (error) throw wrap(error, 'טעינת הרכב נכשלה')
+  }
+  return normalizeVehicle(data)
 }
 
 async function codeExists(code, ignoreId = null) {
