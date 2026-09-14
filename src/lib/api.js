@@ -1,0 +1,361 @@
+// Data layer. Every function here talks to Supabase and hands the UI simple,
+// ready-to-show objects. Errors come back as friendly Hebrew messages that tell
+// the employee what to do — never a raw database error.
+
+import { isSupabaseConfigured, supabase } from './supabase'
+
+const NOT_CONFIGURED =
+  'המערכת לא מחוברת למסד הנתונים. יש להגדיר את פרטי Supabase בקובץ .env ולהפעיל מחדש.'
+
+function ensure() {
+  if (!isSupabaseConfigured || !supabase) {
+    const err = new Error(NOT_CONFIGURED)
+    err.code = 'NOT_CONFIGURED'
+    throw err
+  }
+}
+
+// Turn a raw Supabase/Postgres error into something a shop employee understands.
+function friendly(error, fallback) {
+  const raw = (error?.message || '').toLowerCase()
+  if (raw.includes('failed to fetch')) {
+    return 'אין חיבור לשרת. בדוק את חיבור האינטרנט ונסה שוב.'
+  }
+  if (raw.includes('permission') || raw.includes('row-level security') || raw.includes('policy')) {
+    return 'אין הרשאה לבצע את הפעולה. פנה למנהל המערכת.'
+  }
+  if (raw.includes('foreign key')) {
+    return 'לא ניתן לשמור — הרשומה המקושרת לא נמצאה. נסה לבחור מחדש.'
+  }
+  if (raw.includes('relation') && (raw.includes('customers') || raw.includes('services') || raw.includes('payments'))) {
+    return 'טבלאות המערכת חסרות. הרץ את carshop_schema.sql בעורך ה־SQL של Supabase.'
+  }
+  return fallback || error?.message || 'משהו השתבש. נסה שוב.'
+}
+
+function wrap(error, fallback) {
+  const e = new Error(friendly(error, fallback))
+  e.original = error
+  return e
+}
+
+// ---------------------------------------------------------------------------
+// Connection check (for the status indicator)
+// ---------------------------------------------------------------------------
+export async function ping() {
+  ensure()
+  const { error } = await supabase.from('vehicles').select('id').limit(1)
+  if (error) throw wrap(error, 'החיבור נכשל')
+  return true
+}
+
+// ---------------------------------------------------------------------------
+// Search — the fastest thing in the app. Looks across car number, phone,
+// customer name, model, code and VIN in one go.
+// ---------------------------------------------------------------------------
+export async function search(term) {
+  ensure()
+  const q = String(term ?? '').trim()
+  if (!q) return []
+
+  const like = `%${q}%`
+  const { data, error } = await supabase
+    .from('vehicles')
+    .select(
+      'id, code, car_number, model, year, kilometers, vin, description, customer_id, customers ( id, name, phone )',
+    )
+    .or(
+      [
+        `car_number.ilike.${like}`,
+        `model.ilike.${like}`,
+        `code.ilike.${like}`,
+        `vin.ilike.${like}`,
+      ].join(','),
+    )
+    .limit(50)
+
+  if (error) throw wrap(error, 'החיפוש נכשל')
+
+  // Also match by customer name / phone (separate query, then merge unique).
+  const { data: byCustomer } = await supabase
+    .from('vehicles')
+    .select(
+      'id, code, car_number, model, year, kilometers, vin, description, customer_id, customers!inner ( id, name, phone )',
+    )
+    .or(`name.ilike.${like},phone.ilike.${like}`, { foreignTable: 'customers' })
+    .limit(50)
+
+  const map = new Map()
+  ;[...(data ?? []), ...(byCustomer ?? [])].forEach((v) => map.set(v.id, v))
+  return [...map.values()]
+}
+
+// ---------------------------------------------------------------------------
+// Dashboard summary
+// ---------------------------------------------------------------------------
+export async function dashboard() {
+  ensure()
+  const today = new Date()
+  const off = today.getTimezoneOffset()
+  const todayStr = new Date(today.getTime() - off * 60000).toISOString().slice(0, 10)
+
+  const [openRes, dueRes, doneRes, recentRes, custRes] = await Promise.all([
+    supabase.from('services').select('id', { count: 'exact', head: true }).eq('status', 'open'),
+    supabase.from('services').select('id, balance', { count: 'exact' }).gt('balance', 0).eq('status', 'open'),
+    supabase.from('services').select('id', { count: 'exact', head: true }).eq('status', 'completed').eq('service_date', todayStr),
+    supabase
+      .from('vehicles')
+      .select('id, code, car_number, model, year, customers ( name, phone )')
+      .order('created_at', { ascending: false })
+      .limit(6),
+    supabase.from('customers').select('id', { count: 'exact', head: true }),
+  ])
+
+  const outstandingTotal = (dueRes.data ?? []).reduce((sum, s) => sum + Number(s.balance || 0), 0)
+
+  return {
+    inService: openRes.count ?? 0,
+    outstandingCount: dueRes.count ?? 0,
+    outstandingTotal,
+    completedToday: doneRes.count ?? 0,
+    recentVehicles: recentRes.data ?? [],
+    customerCount: custRes.count ?? 0,
+    isEmpty: (custRes.count ?? 0) === 0 && (recentRes.data ?? []).length === 0,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Customers
+// ---------------------------------------------------------------------------
+export async function createCustomer({ name, phone, email, notes }) {
+  ensure()
+  const { data, error } = await supabase
+    .from('customers')
+    .insert([{ name: name.trim(), phone: phone.trim(), email: email?.trim() || null, notes: notes?.trim() || null }])
+    .select()
+    .single()
+  if (error) throw wrap(error, 'שמירת הלקוח נכשלה')
+  return data
+}
+
+// ---------------------------------------------------------------------------
+// Vehicles
+// ---------------------------------------------------------------------------
+export async function getVehicle(id) {
+  ensure()
+  const { data, error } = await supabase
+    .from('vehicles')
+    .select(
+      'id, code, car_number, model, year, price, kilometers, vin, engine_number, description, customer_id, customers ( id, name, phone, email )',
+    )
+    .eq('id', id)
+    .single()
+  if (error) throw wrap(error, 'טעינת הרכב נכשלה')
+  return data
+}
+
+async function codeExists(code, ignoreId = null) {
+  let q = supabase.from('vehicles').select('id').eq('code', String(code).trim())
+  if (ignoreId) q = q.neq('id', ignoreId)
+  const { data, error } = await q.limit(1)
+  if (error) throw wrap(error, 'בדיקת הקוד נכשלה')
+  return (data ?? []).length > 0
+}
+
+export async function createVehicle(payload) {
+  ensure()
+  if (await codeExists(payload.code)) {
+    const e = new Error('קוד המערכת כבר קיים. בחר קוד אחר.')
+    e.code = 'DUPLICATE_CODE'
+    throw e
+  }
+  const { data, error } = await supabase
+    .from('vehicles')
+    .insert([cleanVehicle(payload)])
+    .select()
+    .single()
+  if (error) throw wrap(error, 'שמירת הרכב נכשלה')
+  return data
+}
+
+export async function updateVehicle(id, payload) {
+  ensure()
+  if (await codeExists(payload.code, id)) {
+    const e = new Error('קוד המערכת כבר קיים. בחר קוד אחר.')
+    e.code = 'DUPLICATE_CODE'
+    throw e
+  }
+  const { error } = await supabase.from('vehicles').update(cleanVehicle(payload)).eq('id', id)
+  if (error) throw wrap(error, 'עדכון הרכב נכשל')
+}
+
+export async function deleteVehicle(id) {
+  ensure()
+  const { error } = await supabase.from('vehicles').delete().eq('id', id)
+  if (error) throw wrap(error, 'מחיקת הרכב נכשלה')
+}
+
+function cleanVehicle(p) {
+  const out = {
+    code: p.code.trim(),
+    car_number: p.car_number.trim(),
+    model: p.model.trim(),
+    year: Number(p.year),
+    kilometers: p.kilometers === '' || p.kilometers == null ? null : Number(p.kilometers),
+    description: p.description?.trim() || null,
+    vin: p.vin?.trim() || null,
+    engine_number: p.engine_number?.trim() || null,
+  }
+  if (p.customer_id) out.customer_id = Number(p.customer_id)
+  if (p.price !== undefined) out.price = p.price === '' || p.price == null ? null : Number(p.price)
+  return out
+}
+
+// ---------------------------------------------------------------------------
+// Services
+// ---------------------------------------------------------------------------
+export async function getServicesForVehicle(vehicleId) {
+  ensure()
+  const { data, error } = await supabase
+    .from('services')
+    .select('id, visit_number, status, problem, mileage, service_date, total, paid, balance, created_at')
+    .eq('vehicle_id', vehicleId)
+    .order('created_at', { ascending: false })
+  if (error) throw wrap(error, 'טעינת הטיפולים נכשלה')
+  return data ?? []
+}
+
+export async function getService(id) {
+  ensure()
+  const { data, error } = await supabase
+    .from('services')
+    .select(
+      'id, vehicle_id, visit_number, status, problem, mileage, service_date, employee, notes, technician_notes, reference, total, paid, balance, created_at, vehicles ( id, code, car_number, model, year, customers ( id, name, phone ) )',
+    )
+    .eq('id', id)
+    .single()
+  if (error) throw wrap(error, 'טעינת הטיפול נכשלה')
+  return data
+}
+
+export async function createService(payload) {
+  ensure()
+  const row = {
+    vehicle_id: Number(payload.vehicle_id),
+    problem: payload.problem?.trim() || null,
+    mileage: payload.mileage === '' || payload.mileage == null ? null : Number(payload.mileage),
+    service_date: payload.service_date,
+    employee: payload.employee?.trim() || null,
+    notes: payload.notes?.trim() || null,
+  }
+  const { data, error } = await supabase.from('services').insert([row]).select().single()
+  if (error) throw wrap(error, 'יצירת הטיפול נכשלה')
+
+  // If a higher mileage was recorded, gently update the vehicle's current km.
+  if (row.mileage != null) {
+    await supabase
+      .from('vehicles')
+      .update({ kilometers: row.mileage })
+      .eq('id', row.vehicle_id)
+      .lt('kilometers', row.mileage)
+  }
+  return data
+}
+
+export async function updateServiceStatus(id, status) {
+  ensure()
+  const { error } = await supabase.from('services').update({ status }).eq('id', id)
+  if (error) throw wrap(error, 'עדכון הסטטוס נכשל')
+}
+
+export async function updateService(id, patch) {
+  ensure()
+  const { error } = await supabase.from('services').update(patch).eq('id', id)
+  if (error) throw wrap(error, 'עדכון הטיפול נכשל')
+}
+
+// ---------------------------------------------------------------------------
+// Service items (services performed + parts)
+// ---------------------------------------------------------------------------
+export async function getServiceItems(serviceId) {
+  ensure()
+  const { data, error } = await supabase
+    .from('service_items')
+    .select('id, kind, name, quantity, unit_price, line_total, created_at')
+    .eq('service_id', serviceId)
+    .order('created_at', { ascending: true })
+  if (error) throw wrap(error, 'טעינת השירותים נכשלה')
+  return data ?? []
+}
+
+export async function addServiceItem(serviceId, { kind, name, quantity, unit_price }) {
+  ensure()
+  const { error } = await supabase.from('service_items').insert([
+    {
+      service_id: Number(serviceId),
+      kind,
+      name: name.trim(),
+      quantity: Number(quantity),
+      unit_price: Number(unit_price),
+    },
+  ])
+  if (error) throw wrap(error, 'הוספת השורה נכשלה')
+}
+
+export async function deleteServiceItem(id) {
+  ensure()
+  const { error } = await supabase.from('service_items').delete().eq('id', id)
+  if (error) throw wrap(error, 'מחיקת השורה נכשלה')
+}
+
+// ---------------------------------------------------------------------------
+// Payments
+// ---------------------------------------------------------------------------
+export async function getPayments(serviceId) {
+  ensure()
+  const { data, error } = await supabase
+    .from('payments')
+    .select('id, amount, method, reference, paid_at')
+    .eq('service_id', serviceId)
+    .order('paid_at', { ascending: false })
+  if (error) throw wrap(error, 'טעינת התשלומים נכשלה')
+  return data ?? []
+}
+
+export async function addPayment(serviceId, { amount, method, reference }) {
+  ensure()
+  const { error } = await supabase.from('payments').insert([
+    {
+      service_id: Number(serviceId),
+      amount: Number(amount),
+      method,
+      reference: reference?.trim() || null,
+    },
+  ])
+  if (error) throw wrap(error, 'שמירת התשלום נכשלה')
+}
+
+export async function deletePayment(id) {
+  ensure()
+  const { error } = await supabase.from('payments').delete().eq('id', id)
+  if (error) throw wrap(error, 'מחיקת התשלום נכשלה')
+}
+
+// ---------------------------------------------------------------------------
+// Vehicle change history (audit) — optional table.
+// ---------------------------------------------------------------------------
+export async function getVehicleHistory(vehicleId) {
+  ensure()
+  const { data, error } = await supabase
+    .from('vehicle_history')
+    .select('id, operation, changed_at, changed_fields, old_data, new_data')
+    .eq('vehicle_id', vehicleId)
+    .order('changed_at', { ascending: false })
+  if (error) {
+    if ((error.message || '').toLowerCase().includes('vehicle_history')) {
+      throw new Error('היסטוריית שינויים אינה מופעלת. הרץ את history_schema.sql ב־Supabase.')
+    }
+    throw wrap(error, 'טעינת ההיסטוריה נכשלה')
+  }
+  return data ?? []
+}

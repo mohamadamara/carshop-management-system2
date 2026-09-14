@@ -8,7 +8,7 @@ function Toast({ toasts, onDismiss }) {
             type="button"
             className="toast__close"
             onClick={() => onDismiss(toast.id)}
-            aria-label="إغلاق الإشعار"
+            aria-label="סגור הודעה"
           >
             ×
           </button>

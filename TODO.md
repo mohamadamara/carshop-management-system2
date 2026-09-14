@@ -1,10 +1,18 @@
-# TODO - Mobile Layout Fix (Toolbar Visibility)
+# TODO
 
-- [x] Analyze current layout files (`index.html`, `src/App.css`, `src/App.jsx`)
-- [ ] Update `index.html` viewport meta to include `viewport-fit=cover`
-- [ ] Update baseline height rules in `src/App.css` for `html` and `body`
-- [ ] Update toolbar/layout/button rules in `src/App.css` using mapped selectors
-- [ ] Replace old responsive media blocks in `src/App.css` with requested tablet/mobile behavior
-- [ ] Update toolbar button classNames in `src/App.jsx` for refresh/add buttons
-- [ ] Run build check: `npm run build`
-- [ ] Confirm mobile acceptance criteria are satisfied
+## Done — guided workflow rebuild
+- [x] Database: customers / services / service_items / payments + auto-calc triggers (`carshop_schema.sql`)
+- [x] Data layer with friendly Hebrew errors (`src/lib/api.js`)
+- [x] Dashboard (stats, quick actions, recent, welcome state)
+- [x] Fast global search (car number / phone / name / model / VIN / code)
+- [x] Vehicle page (identity + one primary action + service history)
+- [x] Service page (services, parts, auto totals, payments, complete)
+- [x] Smart defaults + progressive disclosure + empty states
+- [x] Roles hide unavailable actions (placeholder)
+- [x] Mobile cards + large tap targets
+- [x] `npm run build` and `npm run lint` pass
+
+## Next
+- [ ] Real authentication: wire Supabase Auth (login + per-user roles)
+- [ ] Tighten Row Level Security policies in `carshop_schema.sql` once auth exists
+- [ ] Optional: assign an owner to a vehicle created standalone (no customer)
