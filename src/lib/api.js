@@ -176,6 +176,18 @@ export async function createCustomer({ name, phone, email, notes }) {
   return data
 }
 
+// All customers, for the owner picker. Returns [] if the customers table isn't
+// there yet (so the vehicle form still works before the schema is applied).
+export async function listCustomers() {
+  ensure()
+  const { data, error } = await supabase
+    .from('customers')
+    .select('id, name, phone')
+    .order('name', { ascending: true })
+  if (error) return []
+  return data ?? []
+}
+
 // ---------------------------------------------------------------------------
 // Vehicles
 // ---------------------------------------------------------------------------
@@ -241,7 +253,9 @@ function cleanVehicle(p) {
     vin: p.vin?.trim() || null,
     engine_number: p.engine_number?.trim() || null,
   }
-  if (p.customer_id) out.customer_id = Number(p.customer_id)
+  // Set the owner whenever it's provided — including null, so an owner can be
+  // assigned, reassigned, or cleared.
+  if ('customer_id' in p) out.customer_id = p.customer_id ? Number(p.customer_id) : null
   if (p.price !== undefined) out.price = p.price === '' || p.price == null ? null : Number(p.price)
   return out
 }

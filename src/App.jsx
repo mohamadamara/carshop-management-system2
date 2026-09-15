@@ -115,14 +115,19 @@ function App() {
   const handleVehicleSubmit = async (values) => {
     setBusy(true)
     try {
+      // If the owner was created inline, save the client first and link the car.
+      let payload = { ...values }
+      if (payload.newCustomer) {
+        const created = await api.createCustomer(payload.newCustomer)
+        payload.customer_id = created.id
+        delete payload.newCustomer
+      }
+
       if (vehicleModal.mode === 'edit') {
-        await api.updateVehicle(vehicleModal.vehicle.id, values)
+        await api.updateVehicle(vehicleModal.vehicle.id, payload)
         toast.success('הרכב עודכן')
       } else {
-        const created = await api.createVehicle({
-          ...values,
-          customer_id: vehicleModal.customer?.id ?? null,
-        })
+        const created = await api.createVehicle(payload)
         toast.success('הרכב נוסף')
         openVehicle(created.id)
       }
