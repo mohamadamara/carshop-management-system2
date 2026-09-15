@@ -1,26 +1,4 @@
--- ============================================================================
--- CarShop — full workflow schema
--- ----------------------------------------------------------------------------
--- Turns the single "vehicles" table into a guided shop workflow:
---
---   Customer  ->  Vehicle  ->  Service (visit)  ->  Services/Parts  ->  Payments
---
--- The BACKEND does the hard work. The app only reads/writes simple rows and the
--- database automatically:
---   * numbers each service visit per vehicle (Visit #1, #2, #3 ...)
---   * calculates each line total (quantity x unit price)
---   * calculates the service total from its services + parts
---   * calculates how much was paid and the remaining balance
---
--- This file is ADDITIVE and SAFE to run on an existing database:
---   * new tables use CREATE TABLE IF NOT EXISTS
---   * new vehicle columns use ADD COLUMN IF NOT EXISTS
---   * it backfills a customer for every existing vehicle from the name/phone
---     already stored on that vehicle, WITHOUT deleting anything.
---
--- Run this once in the Supabase SQL Editor. Safe to re-run.
--- (Run history_schema.sql too if you want the vehicle change-history audit log.)
--- ============================================================================
+
 
 
 -- ----------------------------------------------------------------------------
