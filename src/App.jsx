@@ -15,6 +15,7 @@ import VehicleModal from './components/modals/VehicleModal'
 import ServiceModal from './components/modals/ServiceModal'
 import HistoryModal from './components/modals/HistoryModal'
 import ConfirmDialog from './components/ConfirmDialog'
+import ErrorBoundary from './components/ErrorBoundary'
 
 function App() {
   const { toasts, toast } = useToast()
@@ -22,6 +23,18 @@ function App() {
   // --- navigation stack -----------------------------------------------------
   const [stack, setStack] = useState([{ view: 'dashboard' }])
   const current = stack[stack.length - 1]
+
+  // Absorb the phantom second click of a double-click: after any navigation we
+  // briefly ignore further click-driven navigations, so double-clicking a car
+  // opens it once and stays there instead of jumping away to a blank/other view.
+  const navLockRef = useRef(0)
+  const allowNav = () => {
+    const now = Date.now()
+    if (now < navLockRef.current) return false
+    navLockRef.current = now + 450
+    return true
+  }
+
   const push = (entry) => setStack((s) => [...s, entry])
   const back = () => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s))
   const home = () => setStack([{ view: 'dashboard' }])
@@ -65,8 +78,14 @@ function App() {
   const [newMenu, setNewMenu] = useState(false)
 
   // --- navigation helpers ---------------------------------------------------
-  const openVehicle = (id) => push({ view: 'vehicle', id })
-  const openService = (id) => push({ view: 'service', id })
+  const openVehicle = (id) => {
+    if (!allowNav()) return
+    push({ view: 'vehicle', id })
+  }
+  const openService = (id) => {
+    if (!allowNav()) return
+    push({ view: 'service', id })
+  }
   const openAllVehicles = () => push({ view: 'vehicles' })
 
   // --- customer create ------------------------------------------------------
@@ -217,6 +236,7 @@ function App() {
       </header>
 
       <main className="app-main">
+        <ErrorBoundary resetKey={`${current.view}-${current.id ?? ''}`} onReset={home}>
         {current.view === 'dashboard' && (
           <Dashboard
             refreshKey={refreshKey}
@@ -246,7 +266,7 @@ function App() {
             vehicleId={current.id}
             role={role}
             refreshKey={refreshKey}
-            onNewService={(v) => setServiceModal({ vehicle: v })}
+            onNewService={(v) => allowNav() && setServiceModal({ vehicle: v })}
             onOpenService={openService}
             onEditVehicle={(v) => setVehicleModal({ mode: 'edit', vehicle: v })}
             onDeleteVehicle={(v) => setDeleteVehicle(v)}
@@ -264,6 +284,7 @@ function App() {
             onOpenVehicle={openVehicle}
           />
         )}
+        </ErrorBoundary>
       </main>
 
       <footer className="statusbar">
