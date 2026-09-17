@@ -103,7 +103,6 @@ function App() {
       if (createdVehicle) openVehicle(createdVehicle.id)
       return { ok: true }
     } catch (e) {
-      if (e.code === 'DUPLICATE_CODE') return { fieldErrors: { code: e.message } }
       toast.error(e.message)
       return { ok: false }
     } finally {
@@ -135,7 +134,6 @@ function App() {
       bump()
       return { ok: true }
     } catch (e) {
-      if (e.code === 'DUPLICATE_CODE') return { fieldErrors: { code: e.message } }
       toast.error(e.message)
       return { ok: false }
     } finally {

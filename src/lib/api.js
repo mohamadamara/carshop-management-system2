@@ -201,21 +201,12 @@ export async function getVehicle(id) {
   return normalizeVehicle(data)
 }
 
-async function codeExists(code, ignoreId = null) {
-  let q = supabase.from('vehicles').select('id').eq('code', String(code).trim())
-  if (ignoreId) q = q.neq('id', ignoreId)
-  const { data, error } = await q.limit(1)
-  if (error) throw wrap(error, 'בדיקת הקוד נכשלה')
-  return (data ?? []).length > 0
-}
+// Note: the vehicle `code` is a plain, reusable field — many vehicles may share
+// the same code. Each vehicle is identified only by its unique `id`, so there is
+// deliberately no uniqueness check here (and no UNIQUE constraint on the column).
 
 export async function createVehicle(payload) {
   ensure()
-  if (await codeExists(payload.code)) {
-    const e = new Error('קוד המערכת כבר קיים. בחר קוד אחר.')
-    e.code = 'DUPLICATE_CODE'
-    throw e
-  }
   const { data, error } = await supabase
     .from('vehicles')
     .insert([cleanVehicle(payload)])
@@ -227,11 +218,6 @@ export async function createVehicle(payload) {
 
 export async function updateVehicle(id, payload) {
   ensure()
-  if (await codeExists(payload.code, id)) {
-    const e = new Error('קוד המערכת כבר קיים. בחר קוד אחר.')
-    e.code = 'DUPLICATE_CODE'
-    throw e
-  }
   const { error } = await supabase.from('vehicles').update(cleanVehicle(payload)).eq('id', id)
   if (error) throw wrap(error, 'עדכון הרכב נכשל')
 }
@@ -256,7 +242,9 @@ function cleanVehicle(p) {
   // Set the owner whenever it's provided — including null, so an owner can be
   // assigned, reassigned, or cleared.
   if ('customer_id' in p) out.customer_id = p.customer_id ? Number(p.customer_id) : null
-  if (p.price !== undefined) out.price = p.price === '' || p.price == null ? null : Number(p.price)
+  // Price is optional (repair shop). Always send an explicit value so the insert
+  // never omits the column and relies on the DB default; null is now allowed.
+  out.price = p.price === '' || p.price == null ? null : Number(p.price)
   return out
 }
 
