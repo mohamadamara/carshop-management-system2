@@ -129,6 +129,42 @@ export async function search(term) {
 }
 
 // ---------------------------------------------------------------------------
+// Debtors — customers who still owe money. A visit is owed when its balance is
+// above zero and it wasn't cancelled (open OR completed-but-unpaid both count).
+// Visits are grouped per customer so each person appears once with their total.
+// ---------------------------------------------------------------------------
+export async function listDebtors() {
+  ensure()
+  const { data, error } = await supabase
+    .from('services')
+    .select(
+      'id, visit_number, status, problem, service_date, total, paid, balance, vehicles ( id, code, car_number, model, year, client_name, client_phone, customers ( id, name, phone ) )',
+    )
+    .gt('balance', 0)
+    .neq('status', 'cancelled')
+    .order('service_date', { ascending: true })
+  if (error) throw wrap(error, 'טעינת החובות נכשלה')
+
+  const groups = new Map()
+  for (const s of data ?? []) {
+    const v = s.vehicles
+    const c = v?.customers
+    const name = c?.name || v?.client_name || null
+    const phone = c?.phone || v?.client_phone || null
+    // Linked customer first, then the name/phone stored on the car, and finally
+    // the car itself for vehicles that have no owner at all.
+    const key = c?.id ? `c:${c.id}` : name || phone ? `n:${name ?? ''}|${phone ?? ''}` : `v:${v?.id ?? s.id}`
+
+    if (!groups.has(key)) groups.set(key, { key, customerId: c?.id ?? null, name, phone, owed: 0, services: [] })
+    const g = groups.get(key)
+    g.owed += Number(s.balance || 0)
+    g.services.push(s)
+  }
+
+  return [...groups.values()].sort((a, b) => b.owed - a.owed)
+}
+
+// ---------------------------------------------------------------------------
 // Dashboard summary
 // ---------------------------------------------------------------------------
 export async function dashboard() {
@@ -137,21 +173,22 @@ export async function dashboard() {
   const off = today.getTimezoneOffset()
   const todayStr = new Date(today.getTime() - off * 60000).toISOString().slice(0, 10)
 
-  const [openRes, dueRes, doneRes, recentVehicles, vehicleCountRes, custRes] = await Promise.all([
+  const [openRes, debtors, doneRes, recentVehicles, vehicleCountRes, custRes] = await Promise.all([
     supabase.from('services').select('id', { count: 'exact', head: true }).eq('status', 'open'),
-    supabase.from('services').select('id, balance', { count: 'exact' }).gt('balance', 0).eq('status', 'open'),
+    // Same source as the debtors screen, so the card and the list always agree.
+    listDebtors().catch(() => []),
     supabase.from('services').select('id', { count: 'exact', head: true }).eq('status', 'completed').eq('service_date', todayStr),
     queryVehicles({ limit: 6 }),
     supabase.from('vehicles').select('id', { count: 'exact', head: true }),
     supabase.from('customers').select('id', { count: 'exact', head: true }),
   ])
 
-  const outstandingTotal = (dueRes.data ?? []).reduce((sum, s) => sum + Number(s.balance || 0), 0)
+  const outstandingTotal = debtors.reduce((sum, d) => sum + d.owed, 0)
   const vehicleCount = vehicleCountRes.count ?? 0
 
   return {
     inService: openRes.count ?? 0,
-    outstandingCount: dueRes.count ?? 0,
+    outstandingCount: debtors.length, // number of customers who owe money
     outstandingTotal,
     completedToday: doneRes.count ?? 0,
     recentVehicles,

@@ -7,6 +7,7 @@ import { useToast } from './hooks/useToast'
 import Toast from './components/Toast'
 import Dashboard from './views/Dashboard'
 import AllVehicles from './views/AllVehicles'
+import Debtors from './views/Debtors'
 import SearchResults from './views/SearchResults'
 import VehicleView from './views/VehicleView'
 import ServiceView from './views/ServiceView'
@@ -87,6 +88,7 @@ function App() {
     push({ view: 'service', id })
   }
   const openAllVehicles = () => push({ view: 'vehicles' })
+  const openDebtors = () => push({ view: 'debtors' })
 
   // --- customer create ------------------------------------------------------
   const handleCreateCustomer = async ({ customer, vehicle }) => {
@@ -245,11 +247,14 @@ function App() {
             refreshKey={refreshKey}
             onOpenVehicle={openVehicle}
             onShowAllVehicles={openAllVehicles}
+            onShowDebtors={openDebtors}
             onNewCustomer={() => setNewCustomer(true)}
             onNewVehicle={() => setVehicleModal({ mode: 'add' })}
             onFocusSearch={focusSearch}
           />
         )}
+
+        {current.view === 'debtors' && <Debtors refreshKey={refreshKey} onOpenService={openService} />}
 
         {current.view === 'vehicles' && (
           <AllVehicles

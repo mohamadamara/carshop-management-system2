@@ -11,7 +11,7 @@ function greeting() {
 }
 
 // The dashboard answers only one question: "what do I need to know right now?"
-function Dashboard({ refreshKey, onOpenVehicle, onShowAllVehicles, onNewCustomer, onNewVehicle, onFocusSearch }) {
+function Dashboard({ refreshKey, onOpenVehicle, onShowAllVehicles, onShowDebtors, onNewCustomer, onNewVehicle, onFocusSearch }) {
   const [stats, setStats] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -64,13 +64,16 @@ function Dashboard({ refreshKey, onOpenVehicle, onShowAllVehicles, onNewCustomer
           <div className="stat-card__num">{stats.inService}</div>
           <div className="stat-card__label">רכבים בטיפול</div>
         </div>
-        <div className={`stat-card ${stats.outstandingCount ? 'stat-card--warn' : ''}`}>
+        <button
+          className={`stat-card stat-card--link ${stats.outstandingCount ? 'stat-card--warn' : ''}`}
+          onClick={onShowDebtors}
+        >
           <div className="stat-card__num">{stats.outstandingCount}</div>
-          <div className="stat-card__label">תשלומים ממתינים</div>
+          <div className="stat-card__label">לקוחות חייבים · הצג ›</div>
           {stats.outstandingTotal > 0 && (
             <div className="stat-card__sub">{formatCurrency(stats.outstandingTotal)}</div>
           )}
-        </div>
+        </button>
         <div className="stat-card">
           <div className="stat-card__num">{stats.completedToday}</div>
           <div className="stat-card__label">הושלמו היום</div>
@@ -87,6 +90,9 @@ function Dashboard({ refreshKey, onOpenVehicle, onShowAllVehicles, onNewCustomer
         </button>
         <button className="btn btn--ghost btn--lg" onClick={onShowAllVehicles}>
           🚗 כל הרכבים
+        </button>
+        <button className="btn btn--ghost btn--lg" onClick={onShowDebtors}>
+          💰 לקוחות חייבים
         </button>
         <button className="btn btn--ghost btn--lg" onClick={onNewCustomer}>
           + לקוח חדש
